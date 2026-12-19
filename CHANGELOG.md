@@ -1,3 +1,6 @@
+v1.0.1
+- Fixed repeated warning spam when AE2 terminals sort Astral Mekanism machines with Lines grouping enabled, on Forge 1.20.1 and NeoForge 1.21.1.
+
 v1.0.0
 - First stable release. All features are unchanged from v0.1.0; this version marks the mod's first public release on CurseForge and Modrinth.
 
