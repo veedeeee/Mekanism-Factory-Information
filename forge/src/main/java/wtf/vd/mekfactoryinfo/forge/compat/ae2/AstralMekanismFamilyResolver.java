@@ -1,6 +1,9 @@
 package wtf.vd.mekfactoryinfo.forge.compat.ae2;
 
 import java.lang.reflect.Method;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Optional;
 import mekanism.common.block.interfaces.IHasTileEntity;
 import mekanism.common.content.blocktype.FactoryType;
 import net.minecraft.network.chat.Component;
@@ -39,18 +42,25 @@ import wtf.vd.mekfactoryinfo.compat.mekanism.FactoryLinesHelper;
 public final class AstralMekanismFamilyResolver {
 
     private static final String ASTRAL_MEKANISM_NAMESPACE = "astral_mekanism";
+    // Classification comes from the registered block and its worldless default state, not resources or recipes.
+    private static final Map<Block, Optional<Classification>> CLASSIFICATIONS = new IdentityHashMap<>();
 
     private AstralMekanismFamilyResolver() {
     }
 
     @Nullable
     public static SortFamily resolve(Block block, ResourceLocation blockId) {
-        if (!blockId.getNamespace().equals(ASTRAL_MEKANISM_NAMESPACE)) {
+        if (!blockId.getNamespace().equals(ASTRAL_MEKANISM_NAMESPACE)
+                || !(block instanceof IHasTileEntity<?> hasTileEntity)) {
             return null;
         }
-        if (!(block instanceof IHasTileEntity<?> hasTileEntity)) {
-            return null;
-        }
+        return CLASSIFICATIONS.computeIfAbsent(block, key -> Optional.ofNullable(classify(key, hasTileEntity)))
+                .map(Classification::toSortFamily)
+                .orElse(null);
+    }
+
+    @Nullable
+    private static Classification classify(Block block, IHasTileEntity<?> hasTileEntity) {
         BlockEntity dummy = createDummyBlockEntitySafely(hasTileEntity);
         if (dummy == null) {
             return null;
@@ -84,8 +94,14 @@ public final class AstralMekanismFamilyResolver {
         if (lines == null) {
             return null;
         }
-        String name = Component.translatable(matched.getTranslationKey()).getString();
-        return new SortFamily(name, ASTRAL_MEKANISM_NAMESPACE, lines);
+        return new Classification(matched, lines);
+    }
+
+    private record Classification(FactoryType type, int lines) {
+        private SortFamily toSortFamily() {
+            return new SortFamily(Component.translatable(type.getTranslationKey()).getString(),
+                    ASTRAL_MEKANISM_NAMESPACE, lines);
+        }
     }
 
     /**
